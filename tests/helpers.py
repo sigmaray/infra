@@ -38,6 +38,12 @@ CI_ENV: dict[str, str] = {
     "VPN_PASSWORD": "ci-test-vpn-password",
     "IPSEC_VPN_IKE_PORT": "1500",
     "IPSEC_VPN_NAT_PORT": "14500",
+    "FILE_BROWSERS_UID": "33",
+    "FILE_BROWSERS_GID": "33",
+    "FILE_BROWSERS_BIND_ADDRESS": "127.0.0.1",
+    "FILEGATOR_PORT": "18088",
+    "CODE_SERVER_PORT": "18443",
+    "CODE_SERVER_PASSWORD": "ci-test-file-browser-password",
 }
 
 

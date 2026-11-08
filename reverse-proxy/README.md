@@ -4,7 +4,7 @@
 
 | Component | Container | Host ports | Backend |
 |-----------|-----------|------------|---------|
-| Caddy (HTTP + HTTPS) | `reverse-proxy` | `80`, `443` | `wg-easy:51821`, `static-web:80`, `freshrss:80`, `uptime-kuma:3001`, `beszel:8090`, `portainer:9000`, `bugsink:8000` by hostname |
+| Caddy (HTTP + HTTPS) | `reverse-proxy` | `80`, `443` | `wg-easy:51821`, `static-web:80`, `freshrss:80`, `uptime-kuma:3001`, `beszel:8090`, `portainer:9000`, `bugsink:8000`, `filegator:8080`, `code-server:8443` by hostname |
 
 **Not proxied** (by design):
 
@@ -52,6 +52,8 @@ curl -fsSk https://status.localhost/
 curl -fsSk https://beszel.localhost/
 curl -fsSk https://portainer.localhost/api/status
 curl -fsSk https://bugsink.localhost/health/ready
+curl -fsSk https://filegator.localhost/
+curl -fsSk https://code.localhost/
 ```
 
 ## Environment variables
@@ -73,6 +75,10 @@ curl -fsSk https://bugsink.localhost/health/ready
 | `PORTAINER_ALT_HOST` | `portainer.infra.local` | Alternate hostname for Portainer |
 | `BUGSINK_HOST` | `bugsink.localhost` | Primary hostname for Bugsink |
 | `BUGSINK_ALT_HOST` | `bugsink.infra.local` | Alternate hostname for Bugsink |
+| `FILEGATOR_HOST` | `filegator.localhost` | Primary hostname for FileGator |
+| `FILEGATOR_ALT_HOST` | `filegator.infra.local` | Alternate hostname for FileGator |
+| `CODE_SERVER_HOST` | `code.localhost` | Primary hostname for code-server |
+| `CODE_SERVER_ALT_HOST` | `code.infra.local` | Alternate hostname for code-server |
 | `CADDY_HTTP_PORT` | `80` | Host port for Caddy HTTP |
 | `CADDY_HTTPS_PORT` | `443` | Host port for Caddy HTTPS |
 | `CADDY_ACME_EMAIL` | _(empty)_ | Contact email for Let's Encrypt (recommended in production) |
@@ -134,6 +140,12 @@ reverse-proxy/
 
 1. **Via Caddy (recommended):** set `BUGSINK_HOST=bugsink.example.com`, point DNS to the server. Keep `BUGSINK_BIND_ADDRESS=127.0.0.1` in bugsink and set the public URL in the Bugsink web UI.
 2. **Direct:** set `BUGSINK_BIND_ADDRESS=0.0.0.0` and open TCP `8000` in the firewall.
+
+### FileGator and code-server
+
+1. Start [`../file-browsers`](../file-browsers) and configure `FILEGATOR_HOST` and `CODE_SERVER_HOST` here.
+2. Keep the service ports bound to `127.0.0.1`. Both apps are reachable through Caddy over the `infra` network; use their own login credentials.
+3. code-server provides terminal access, so expose it only over HTTPS and with a strong password.
 
 ### 3proxy (HTTP + SOCKS5)
 

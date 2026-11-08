@@ -1,0 +1,42 @@
+# FileGator and code-server share ./workspace on the host.
+# Direct access is bound to localhost; use reverse-proxy for hostname access.
+
+services:
+  filegator:
+    image: filegator/filegator:v7.16.9
+    container_name: "${FILEGATOR_CONTAINER_NAME:-filegator}"
+    restart: unless-stopped
+    ports:
+      - "${FILE_BROWSERS_BIND_ADDRESS:-127.0.0.1}:${FILEGATOR_PORT:-8088}:8080"
+    volumes:
+      - "${FILE_BROWSERS_WORKSPACE_DIR:-./workspace}:/var/www/filegator/repository"
+      - filegator_private:/var/www/filegator/private
+    networks:
+      - infra
+
+  code-server:
+    image: lscr.io/linuxserver/code-server:4.140.0-ls368
+    container_name: "${CODE_SERVER_CONTAINER_NAME:-code-server}"
+    restart: unless-stopped
+    environment:
+      PUID: "${FILE_BROWSERS_UID:-33}"
+      PGID: "${FILE_BROWSERS_GID:-33}"
+      UMASK: "0002"
+      TZ: "${TZ:-Europe/Minsk}"
+      PASSWORD: "${CODE_SERVER_PASSWORD:?Set CODE_SERVER_PASSWORD in .env}"
+      DEFAULT_WORKSPACE: /workspace
+    ports:
+      - "${FILE_BROWSERS_BIND_ADDRESS:-127.0.0.1}:${CODE_SERVER_PORT:-8443}:8443"
+    volumes:
+      - "${FILE_BROWSERS_WORKSPACE_DIR:-./workspace}:/workspace"
+      - "${FILE_BROWSERS_CONFIG_DIR:-./code-server-config}:/config"
+    networks:
+      - infra
+
+networks:
+  infra:
+    external: true
+    name: infra
+
+volumes:
+  filegator_private:

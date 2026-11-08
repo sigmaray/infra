@@ -90,3 +90,27 @@ http://{$PORTAINER_ALT_HOST:portainer.infra.local} {
 http://{$BUGSINK_ALT_HOST:bugsink.infra.local} {
 	import bugsink
 }
+
+(filegator) {
+	reverse_proxy filegator:8080
+}
+
+{$FILEGATOR_HOST:filegator.localhost} {
+	import filegator
+}
+
+http://{$FILEGATOR_ALT_HOST:filegator.infra.local} {
+	import filegator
+}
+
+(code_server) {
+	reverse_proxy code-server:8443
+}
+
+{$CODE_SERVER_HOST:code.localhost} {
+	import code_server
+}
+
+http://{$CODE_SERVER_ALT_HOST:code.infra.local} {
+	import code_server
+}
