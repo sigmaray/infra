@@ -34,6 +34,8 @@ CI_ENV: dict[str, str] = {
     "BUGSINK_CREATE_SUPERUSER": "admin@example.org:ci-test-password",
     "BUGSINK_DATABASE_URL": "postgresql://postgres:ci-test-password@postgresql:5432/bugsink",
     "JAEGER_UI_PORT": "18086",
+    "JAEGER_UI_USER": "admin",
+    "JAEGER_UI_PASSWORD": "ci-test-jaeger-password",
     "JAEGER_OTLP_GRPC_PORT": "14317",
     "JAEGER_OTLP_HTTP_PORT": "14318",
     "CADDY_BIND_ADDRESS": "127.0.0.1",

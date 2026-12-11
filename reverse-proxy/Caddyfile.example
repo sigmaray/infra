@@ -90,3 +90,11 @@ http://{$PORTAINER_ALT_HOST:portainer.infra.local} {
 http://{$BUGSINK_ALT_HOST:bugsink.infra.local} {
 	import bugsink
 }
+
+(jaeger) {
+	reverse_proxy jaeger-ui-auth:80
+}
+
+{$JAEGER_HOST:jaeger.localhost} {
+	import jaeger
+}

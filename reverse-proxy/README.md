@@ -4,7 +4,7 @@
 
 | Component | Container | Host ports | Backend |
 |-----------|-----------|------------|---------|
-| Caddy (HTTP + HTTPS) | `reverse-proxy` | `80`, `443` | `wg-easy:51821`, `static-web:80`, `freshrss:80`, `uptime-kuma:3001`, `beszel:8090`, `portainer:9000`, `bugsink:8000` by hostname |
+| Caddy (HTTP + HTTPS) | `reverse-proxy` | `80`, `443` | `wg-easy:51821`, `static-web:80`, `freshrss:80`, `uptime-kuma:3001`, `beszel:8090`, `portainer:9000`, `bugsink:8000`, `jaeger-ui-auth:80` by hostname |
 
 **Not proxied** (by design):
 
@@ -23,6 +23,8 @@ cp Caddyfile.example Caddyfile
 # edit .env and Caddyfile for production
 docker compose up -d
 ```
+
+For Jaeger, configure credentials in [`../jaeger/.env.example`](../jaeger/.env.example), start that stack first, and set `JAEGER_HOST` in this `.env` to the production hostname. The Caddy route uses HTTPS for the primary hostname and forwards through the Jaeger authentication proxy.
 
 Configure wg-easy for access via Caddy:
 
@@ -46,6 +48,7 @@ curl -fsS -H 'Host: wg.infra.local' http://127.0.0.1/
 
 # local (*.localhost — internal CA; use -k with curl)
 curl -fsSk https://wg.localhost/
+curl -fsSk -u jaeger https://jaeger.localhost/
 curl -fsSk https://static.localhost/
 curl -fsSk https://freshrss.localhost/
 curl -fsSk https://status.localhost/
@@ -73,6 +76,7 @@ curl -fsSk https://bugsink.localhost/health/ready
 | `PORTAINER_ALT_HOST` | `portainer.infra.local` | Alternate hostname for Portainer |
 | `BUGSINK_HOST` | `bugsink.localhost` | Primary hostname for Bugsink |
 | `BUGSINK_ALT_HOST` | `bugsink.infra.local` | Alternate hostname for Bugsink |
+| `JAEGER_HOST` | `jaeger.localhost` | HTTPS hostname for the authenticated Jaeger UI |
 | `CADDY_HTTP_PORT` | `80` | Host port for Caddy HTTP |
 | `CADDY_HTTPS_PORT` | `443` | Host port for Caddy HTTPS |
 | `CADDY_ACME_EMAIL` | _(empty)_ | Contact email for Let's Encrypt (recommended in production) |

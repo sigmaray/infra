@@ -1,0 +1,6 @@
+:80 {
+	basic_auth {
+		{$JAEGER_UI_USER} {$JAEGER_UI_PASSWORD_HASH}
+	}
+	reverse_proxy jaeger:16686
+}

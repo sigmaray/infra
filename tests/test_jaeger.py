@@ -11,22 +11,45 @@ pytestmark = [pytest.mark.jaeger]
 
 
 def test_docker_compose_config(docker) -> None:
-    docker_compose("config", "--quiet", cwd=REPO_ROOT / "jaeger")
+    docker_compose(
+        "config",
+        "--quiet",
+        cwd=REPO_ROOT / "jaeger",
+        env={"JAEGER_UI_USER": "admin", "JAEGER_UI_PASSWORD_HASH": "test-hash"},
+    )
 
 
 @pytest.mark.integration
 def test_jaeger_ui_and_otlp(docker, ci_env) -> None:
     jaeger_dir = REPO_ROOT / "jaeger"
     base_url = f"http://127.0.0.1:{ci_env['JAEGER_UI_PORT']}"
+    auth = (ci_env["JAEGER_UI_USER"], ci_env["JAEGER_UI_PASSWORD"])
 
     try:
         ensure_infra_network()
-        docker_compose("up", "-d", cwd=jaeger_dir)
+        password_hash = run(
+            "docker",
+            "run",
+            "--rm",
+            "caddy:2.10.0-alpine",
+            "caddy",
+            "hash-password",
+            "--plaintext",
+            ci_env["JAEGER_UI_PASSWORD"],
+        ).stdout.strip()
+        auth_env = {
+            "JAEGER_UI_USER": ci_env["JAEGER_UI_USER"],
+            "JAEGER_UI_PASSWORD_HASH": password_hash,
+        }
+        docker_compose("up", "-d", cwd=jaeger_dir, env=auth_env)
+
+        unauthorized = requests.get(f"{base_url}/", timeout=3)
+        assert unauthorized.status_code == 401
 
         deadline = time.monotonic() + 120
         while True:
             try:
-                response = requests.get(f"{base_url}/", timeout=3)
+                response = requests.get(f"{base_url}/", auth=auth, timeout=3)
                 response.raise_for_status()
                 assert "Jaeger" in response.text
                 break
@@ -62,7 +85,7 @@ def test_jaeger_ui_and_otlp(docker, ci_env) -> None:
 
         deadline = time.monotonic() + 30
         while True:
-            services = requests.get(f"{base_url}/api/v3/services", timeout=5)
+            services = requests.get(f"{base_url}/api/v3/services", auth=auth, timeout=5)
             services.raise_for_status()
             if "jaeger-test" in services.json().get("services", []):
                 break
