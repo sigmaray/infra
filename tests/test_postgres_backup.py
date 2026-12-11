@@ -11,8 +11,8 @@ from helpers import REPO_ROOT, docker_compose, ensure_infra_network, remove_path
 pytestmark = [pytest.mark.postgres]
 
 MINIO_NAME = "infra-test-minio"
-MINIO_IMAGE = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
-MC_IMAGE = "minio/mc:RELEASE.2025-04-16T18-13-26Z"
+S3_IMAGE = "motoserver/moto:5.0.28"
+AWS_CLI_IMAGE = "amazon/aws-cli:2.27.41"
 MINIO_USER = "minioadmin"
 MINIO_PASSWORD = "minioadmin"
 MINIO_BUCKET = "pg-backups"
@@ -45,9 +45,11 @@ def _mc(*args: str, check: bool = True):
         "--rm",
         "--network",
         "infra",
-        "-e",
-        f"MC_HOST_local=http://{MINIO_USER}:{MINIO_PASSWORD}@{MINIO_NAME}:9000",
-        MC_IMAGE,
+        "-e", f"AWS_ACCESS_KEY_ID={MINIO_USER}",
+        "-e", f"AWS_SECRET_ACCESS_KEY={MINIO_PASSWORD}",
+        "-e", "AWS_DEFAULT_REGION=us-east-1",
+        AWS_CLI_IMAGE,
+        "--endpoint-url", f"http://{MINIO_NAME}:9000",
         *args,
         check=check,
     )
@@ -57,13 +59,13 @@ def _wait_minio_ready(timeout_s: float = 60.0) -> None:
     deadline = time.time() + timeout_s
     result = None
     while time.time() < deadline:
-        result = _mc("ready", "local", check=False)
+        result = _mc("s3api", "list-buckets", check=False)
         if result.returncode == 0:
             return
         time.sleep(1)
     stderr = result.stderr if result is not None else ""
     stdout = result.stdout if result is not None else ""
-    raise AssertionError(f"MinIO did not become ready:\n{stderr}\n{stdout}")
+    raise AssertionError(f"Moto S3 server did not become ready:\n{stderr}\n{stdout}")
 
 
 def _start_minio() -> None:
@@ -76,17 +78,14 @@ def _start_minio() -> None:
         "--network",
         "infra",
         "-e",
-        f"MINIO_ROOT_USER={MINIO_USER}",
+        f"AWS_ACCESS_KEY_ID={MINIO_USER}",
         "-e",
-        f"MINIO_ROOT_PASSWORD={MINIO_PASSWORD}",
-        MINIO_IMAGE,
-        "server",
-        "/data",
-        "--address",
-        ":9000",
+        f"AWS_SECRET_ACCESS_KEY={MINIO_PASSWORD}",
+        S3_IMAGE,
+        "-H", "0.0.0.0", "-p", "9000",
     )
     _wait_minio_ready()
-    _mc("mb", "--ignore-existing", f"local/{MINIO_BUCKET}")
+    _mc("s3", "mb", f"s3://{MINIO_BUCKET}")
 
 
 def _stop_minio() -> None:
@@ -94,14 +93,11 @@ def _stop_minio() -> None:
 
 
 def _list_s3_keys(prefix: str) -> list[str]:
-    result = _mc("ls", "--recursive", f"local/{MINIO_BUCKET}/{prefix}")
-    keys: list[str] = []
-    for line in result.stdout.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        keys.append(line.split()[-1])
-    return keys
+    result = _mc(
+        "s3api", "list-objects-v2", "--bucket", MINIO_BUCKET,
+        "--prefix", prefix, "--query", "Contents[].Key", "--output", "text",
+    )
+    return result.stdout.split()
 
 
 @pytest.fixture

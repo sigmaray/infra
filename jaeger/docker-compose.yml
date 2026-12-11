@@ -1,0 +1,21 @@
+# Jaeger all-in-one for local development. Host ports bind to loopback by default.
+services:
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    container_name: jaeger
+    hostname: jaeger
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: 10m
+    ports:
+      - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"
+      - "127.0.0.1:${JAEGER_OTLP_GRPC_PORT:-4317}:4317"
+      - "127.0.0.1:${JAEGER_OTLP_HTTP_PORT:-4318}:4318"
+    networks:
+      - infra
+
+networks:
+  infra:
+    external: true
+    name: infra

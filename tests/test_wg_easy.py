@@ -28,18 +28,13 @@ def test_wg_easy_web_ui_and_wireguard(docker, ci_env) -> None:
         )
         response.raise_for_status()
 
-        session_response = requests.post(
-            f"{base_url}/api/session",
-            headers={"Content-Type": "application/json"},
-            json={
-                "username": ci_env["INIT_USERNAME"],
-                "password": ci_env["INIT_PASSWORD"],
-                "remember": False,
-            },
+        api_response = requests.get(
+            f"{base_url}/api/client",
+            auth=(ci_env["INIT_USERNAME"], ci_env["INIT_PASSWORD"]),
             timeout=30,
         )
-        session_response.raise_for_status()
-        assert session_response.json()["status"] == "success"
+        api_response.raise_for_status()
+        assert isinstance(api_response.json(), list)
 
         wg_show = run(
             "docker",

@@ -1,0 +1,15 @@
+version: '3'
+
+tasks:
+  ci:act:
+    desc: Run every GitHub Actions test matrix entry locally with act, one at a time
+    vars:
+      MARKERS: proxy postgres redis wg_easy static_web freshrss uptime_kuma beszel portainer bugsink jaeger ipsec_vpn reverse_proxy
+    cmds:
+      - |
+        failed=0
+        for marker in {{.MARKERS}}; do
+          echo "Running CI matrix marker: ${marker}"
+          act pull_request -j test --matrix "marker:${marker}" --bind --rm --container-daemon-socket /var/run/docker.sock || failed=1
+        done
+        exit "${failed}"

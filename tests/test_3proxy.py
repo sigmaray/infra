@@ -24,6 +24,10 @@ def test_proxy_http_and_socks(docker, ci_env) -> None:
     try:
         run("./scripts/generate-3proxy-cfg.sh", cwd=proxy_dir)
         docker_compose("up", "-d", "--wait", cwd=proxy_dir)
+        run(
+            "docker", "run", "-d", "--rm", "--name", "infra-proxy-test-target",
+            "--network", "3proxy_default", "nginx:1.27.4-alpine",
+        )
 
         http_proxy = f"http://{proxy_user}:{proxy_password}@3proxy:3128"
         socks_proxy = f"{proxy_user}:{proxy_password}@3proxy:1080"
@@ -31,7 +35,7 @@ def test_proxy_http_and_socks(docker, ci_env) -> None:
 
         for proxy_args in (
             ["-x", http_proxy],
-            ["--socks5", socks_proxy],
+            ["--socks5-hostname", socks_proxy],
         ):
             result = run(
                 "docker",
@@ -43,8 +47,9 @@ def test_proxy_http_and_socks(docker, ci_env) -> None:
                 "-fsS",
                 *curl_retry,
                 *proxy_args,
-                "https://example.com/",
+                "http://infra-proxy-test-target/",
             )
-            assert "Example Domain" in result.stdout
+            assert "Welcome to nginx!" in result.stdout
     finally:
+        run("docker", "rm", "-f", "infra-proxy-test-target", check=False)
         docker_compose("down", cwd=proxy_dir, check=False)

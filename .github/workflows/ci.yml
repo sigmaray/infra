@@ -24,6 +24,7 @@ jobs:
           - beszel
           - portainer
           - bugsink
+          - jaeger
           - ipsec_vpn
           - reverse_proxy
 
@@ -38,7 +39,7 @@ jobs:
         run: pip install -e ".[test]"
 
       - name: Install shellcheck
-        run: sudo apt-get update && sudo apt-get install -y shellcheck
+        run: sudo apt-get update && sudo apt-get install -y iproute2 shellcheck
 
       - name: Run tests
         run: pytest -m "${{ matrix.marker }}"

@@ -9,7 +9,7 @@
 
 services:
   ipsec-vpn:
-    image: hwdsl2/ipsec-vpn-server@sha256:c502be5d6af0cf7d5e985a9dd0a652a74f5d09d8fb36a899e7982877db0f4657
+    image: hwdsl2/ipsec-vpn-server@sha256:cba7c8d3b167a6f07076c7637e02808c0758ecce8e42516bcf45167c049bea73
     container_name: ipsec-vpn
     hostname: ipsec-vpn
     restart: unless-stopped
