@@ -1,6 +1,18 @@
 # Prometheus receives OTLP metrics from applications on the shared infra network.
 # Both web interfaces are bound to loopback and should be reached through SSH or a proxy.
 services:
+  volume-permissions:
+    image: alpine:3.21
+    user: "0:0"
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - chown -R 65534:65534 /prometheus && chown -R 472:0 /grafana
+    volumes:
+      - ${PROMETHEUS_DATA_DIR:-./prometheus_data}:/prometheus
+      - ${GRAFANA_DATA_DIR:-./grafana_data}:/grafana
+
   prometheus:
     image: prom/prometheus:v3.13.7
     container_name: prometheus
@@ -14,6 +26,9 @@ services:
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ${PROMETHEUS_DATA_DIR:-./prometheus_data}:/prometheus
+    depends_on:
+      volume-permissions:
+        condition: service_completed_successfully
     networks:
       - infra
 
@@ -31,7 +46,10 @@ services:
       - ${GRAFANA_DATA_DIR:-./grafana_data}:/var/lib/grafana
       - ./provisioning:/etc/grafana/provisioning:ro
     depends_on:
-      - prometheus
+      volume-permissions:
+        condition: service_completed_successfully
+      prometheus:
+        condition: service_started
     networks:
       - infra
 

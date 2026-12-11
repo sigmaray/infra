@@ -37,20 +37,6 @@ def test_prometheus_otlp_and_grafana(docker, ci_env) -> None:
         prometheus_data.mkdir()
         grafana_data.mkdir()
 
-        # Match the UIDs used by the official container images on bind mounts.
-        for path, uid, gid in ((prometheus_data, 65534, 65534), (grafana_data, 472, 0)):
-            run(
-                "docker",
-                "run",
-                "--rm",
-                "-v",
-                f"{path}:/data",
-                "alpine:3.21",
-                "chown",
-                f"{uid}:{gid}",
-                "/data",
-            )
-
         compose_env = {
             **ci_env,
             "PROMETHEUS_DATA_DIR": str(prometheus_data),

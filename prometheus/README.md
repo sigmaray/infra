@@ -9,14 +9,20 @@ network `infra`, so containers on that network can use `prometheus:9090`.
 ```sh
 cp .env.example .env
 # Edit .env and set a unique GRAFANA_ADMIN_PASSWORD.
-mkdir -p prometheus_data grafana_data
-sudo chown 65534:65534 prometheus_data
-sudo chown 472:0 grafana_data
 docker compose up -d
 ```
 
-Prometheus writes as UID `65534`; Grafana writes as UID `472`. The ownership
-commands above let both containers persist data in these bind-mounted folders.
+Compose creates the bind-mount folders and a one-shot init service assigns them
+to the Prometheus (UID `65534`) and Grafana (UID `472`) container users before
+either service starts.
+
+If Prometheus logs `permission denied` for `/prometheus/queries.active`, the
+init service may not have completed successfully. Check it with:
+
+```sh
+docker compose ps -a volume-permissions
+docker compose logs volume-permissions
+```
 
 The host interfaces are bound to loopback:
 
