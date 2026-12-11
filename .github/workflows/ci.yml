@@ -25,6 +25,7 @@ jobs:
           - portainer
           - bugsink
           - jaeger
+          - prometheus
           - ipsec_vpn
           - reverse_proxy
 

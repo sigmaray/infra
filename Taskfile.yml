@@ -4,7 +4,7 @@ tasks:
   ci:act:
     desc: Run every GitHub Actions test matrix entry locally with act, one at a time
     vars:
-      MARKERS: proxy postgres redis wg_easy static_web freshrss uptime_kuma beszel portainer bugsink jaeger ipsec_vpn reverse_proxy
+      MARKERS: proxy postgres redis wg_easy static_web freshrss uptime_kuma beszel portainer bugsink jaeger prometheus ipsec_vpn reverse_proxy
     cmds:
       - |
         failed=0

@@ -32,6 +32,7 @@ markers = [
     "portainer: Portainer stack tests",
     "bugsink: Bugsink stack tests",
     "jaeger: Jaeger stack tests",
+    "prometheus: Prometheus and Grafana stack tests",
     "ipsec_vpn: IPsec VPN stack tests",
     "reverse_proxy: reverse-proxy stack tests",
     "integration: tests that start Docker containers",

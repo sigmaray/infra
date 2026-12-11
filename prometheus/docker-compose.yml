@@ -1,0 +1,41 @@
+# Prometheus receives OTLP metrics from applications on the shared infra network.
+# Both web interfaces are bound to loopback and should be reached through SSH or a proxy.
+services:
+  prometheus:
+    image: prom/prometheus:v3.13.7
+    container_name: prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-otlp-receiver
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ${PROMETHEUS_DATA_DIR:-./prometheus_data}:/prometheus
+    networks:
+      - infra
+
+  grafana:
+    image: grafana/grafana:13.4.0-ubuntu
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ${GRAFANA_DATA_DIR:-./grafana_data}:/var/lib/grafana
+      - ./provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    networks:
+      - infra
+
+networks:
+  infra:
+    external: true
+    name: infra
