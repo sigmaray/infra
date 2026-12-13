@@ -84,7 +84,9 @@ Alternatively, use a key prefix inside one database (e.g. `myapp:session:abc`). 
 | `REDIS_PASSWORD` | — | Password (required) |
 | `REDIS_PORT` | `6379` | Host port |
 
-The port is bound to `127.0.0.1` — Redis is not exposed to the public internet.
+The Redis port is bound to `127.0.0.1` — Redis is not exposed to the public
+internet. Compose also starts `redis-exporter` on the private `infra` network;
+its metrics endpoint is not published on a host port.
 
 ## Layout
 

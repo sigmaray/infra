@@ -2,8 +2,6 @@
 services:
   jaeger:
     image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
-    container_name: jaeger
-    hostname: jaeger
     restart: unless-stopped
     logging:
       options:
@@ -12,15 +10,17 @@ services:
       - "127.0.0.1:${JAEGER_OTLP_GRPC_PORT:-4317}:4317"
       - "127.0.0.1:${JAEGER_OTLP_HTTP_PORT:-4318}:4318"
     networks:
-      - infra
+      infra:
+        aliases:
+          - ${JAEGER_NETWORK_ALIAS:-jaeger}
 
   jaeger-ui-auth:
     image: caddy:2.10.0-alpine
-    container_name: jaeger-ui-auth
     restart: unless-stopped
     environment:
       JAEGER_UI_USER: ${JAEGER_UI_USER:?Set JAEGER_UI_USER in .env}
       JAEGER_UI_PASSWORD_HASH: ${JAEGER_UI_PASSWORD_HASH:?Set a bcrypt JAEGER_UI_PASSWORD_HASH in .env}
+      JAEGER_UPSTREAM: ${JAEGER_UPSTREAM:-jaeger}
     ports:
       - "127.0.0.1:${JAEGER_UI_PORT:-16686}:80"
     volumes:

@@ -2,5 +2,5 @@
 	basic_auth {
 		{$JAEGER_UI_USER} {$JAEGER_UI_PASSWORD_HASH}
 	}
-	reverse_proxy jaeger:16686
+	reverse_proxy {$JAEGER_UPSTREAM:jaeger}:16686
 }

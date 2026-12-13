@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import shutil
+import tempfile
+from pathlib import Path
 
 import pytest
 import requests
@@ -12,41 +14,56 @@ pytestmark = [pytest.mark.reverse_proxy]
 
 def test_docker_compose_config(docker) -> None:
     reverse_proxy_dir = REPO_ROOT / "reverse-proxy"
-    env_file = reverse_proxy_dir / ".env"
     env_example = reverse_proxy_dir / ".env.example"
+    tmp_path = Path(tempfile.mkdtemp(prefix=".test-reverse-proxy-", dir=REPO_ROOT))
+    env_file = tmp_path / "reverse-proxy.env"
 
-    shutil.copy(env_example, env_file)
     try:
-        docker_compose("config", "--quiet", cwd=reverse_proxy_dir)
+        shutil.copy(env_example, env_file)
+        docker_compose(
+            "--env-file",
+            str(env_file),
+            "config",
+            "--quiet",
+            cwd=reverse_proxy_dir,
+            env={"CADDY_ENV_FILE": str(env_file)},
+        )
     finally:
-        env_file.unlink(missing_ok=True)
+        remove_path(tmp_path)
 
 
 def test_docker_compose_config_local_bind(docker) -> None:
     reverse_proxy_dir = REPO_ROOT / "reverse-proxy"
-    env_file = reverse_proxy_dir / ".env"
     env_example = reverse_proxy_dir / ".env.example"
+    tmp_path = Path(tempfile.mkdtemp(prefix=".test-reverse-proxy-", dir=REPO_ROOT))
+    env_file = tmp_path / "reverse-proxy.env"
 
-    shutil.copy(env_example, env_file)
     try:
+        shutil.copy(env_example, env_file)
         docker_compose(
+            "--env-file",
+            str(env_file),
             "config",
             "--quiet",
             cwd=reverse_proxy_dir,
-            env={"CADDY_BIND_ADDRESS": "127.0.0.1"},
+            env={
+                "CADDY_ENV_FILE": str(env_file),
+                "CADDY_BIND_ADDRESS": "127.0.0.1",
+            },
         )
     finally:
-        env_file.unlink(missing_ok=True)
+        remove_path(tmp_path)
 
 
 def test_caddyfile_validation(docker) -> None:
     reverse_proxy_dir = REPO_ROOT / "reverse-proxy"
-    env_file = reverse_proxy_dir / ".env"
-    caddyfile = reverse_proxy_dir / "Caddyfile"
+    tmp_path = Path(tempfile.mkdtemp(prefix=".test-reverse-proxy-", dir=REPO_ROOT))
+    env_file = tmp_path / "reverse-proxy.env"
+    caddyfile = tmp_path / "Caddyfile"
 
-    shutil.copy(reverse_proxy_dir / ".env.example", env_file)
-    shutil.copy(reverse_proxy_dir / "Caddyfile.example", caddyfile)
     try:
+        shutil.copy(reverse_proxy_dir / ".env.example", env_file)
+        shutil.copy(reverse_proxy_dir / "Caddyfile.example", caddyfile)
         run(
             "docker",
             "run",
@@ -62,8 +79,7 @@ def test_caddyfile_validation(docker) -> None:
             "/etc/caddy/Caddyfile",
         )
     finally:
-        env_file.unlink(missing_ok=True)
-        caddyfile.unlink(missing_ok=True)
+        remove_path(tmp_path)
 
 
 @pytest.mark.integration
@@ -72,7 +88,6 @@ def test_reverse_proxy_routing_and_upstream_proxy(docker, ci_env) -> None:
     wg_easy_compose = REPO_ROOT / "wg-easy/docker-compose.yml"
     static_web_compose = REPO_ROOT / "static-web/docker-compose.yml"
     reverse_proxy_compose = REPO_ROOT / "reverse-proxy/docker-compose.yml"
-    reverse_proxy_dir = REPO_ROOT / "reverse-proxy"
     static_web_dir = REPO_ROOT / "static-web"
     wg_easy_dir = REPO_ROOT / "wg-easy"
 
@@ -81,6 +96,21 @@ def test_reverse_proxy_routing_and_upstream_proxy(docker, ci_env) -> None:
     http_proxy = f"http://{proxy_user}:{proxy_password}@127.0.0.1:3128"
     socks_proxy = f"{proxy_user}:{proxy_password}@127.0.0.1:1080"
     http_url = f"http://127.0.0.1:{ci_env['CADDY_HTTP_PORT']}"
+    tmp_path = Path(tempfile.mkdtemp(prefix=".test-reverse-proxy-", dir=REPO_ROOT))
+    env_file = tmp_path / "reverse-proxy.env"
+    caddyfile = tmp_path / "Caddyfile"
+    shutil.copy(REPO_ROOT / "reverse-proxy/.env.example", env_file)
+    env_text = env_file.read_text().replace(
+        "WG_EASY_WEB_PORT=51821",
+        f"WG_EASY_WEB_PORT={ci_env['WG_EASY_WEB_PORT']}",
+    )
+    env_file.write_text(env_text)
+    shutil.copy(REPO_ROOT / "reverse-proxy/Caddyfile.example", caddyfile)
+    reverse_proxy_env = {
+        **ci_env,
+        "CADDY_ENV_FILE": str(env_file),
+        "CADDYFILE_PATH": str(caddyfile),
+    }
 
     try:
         ensure_infra_network()
@@ -99,15 +129,13 @@ def test_reverse_proxy_routing_and_upstream_proxy(docker, ci_env) -> None:
             "3proxy_default", "static-web",
         )
 
-        shutil.copy(reverse_proxy_dir / ".env.example", reverse_proxy_dir / ".env")
-        env_file = reverse_proxy_dir / ".env"
-        env_text = env_file.read_text().replace(
-            "WG_EASY_WEB_PORT=51821",
-            f"WG_EASY_WEB_PORT={ci_env['WG_EASY_WEB_PORT']}",
+        docker_compose(
+            "up",
+            "-d",
+            "--wait",
+            compose_file=reverse_proxy_compose,
+            env=reverse_proxy_env,
         )
-        env_file.write_text(env_text)
-        shutil.copy(reverse_proxy_dir / "Caddyfile.example", reverse_proxy_dir / "Caddyfile")
-        docker_compose("up", "-d", "--wait", compose_file=reverse_proxy_compose)
 
         wg_response = requests.get(
             f"{http_url}/",
@@ -150,3 +178,4 @@ def test_reverse_proxy_routing_and_upstream_proxy(docker, ci_env) -> None:
         )
         docker_compose("down", compose_file=proxy_compose, check=False)
         remove_path(wg_easy_dir / "data")
+        remove_path(tmp_path)

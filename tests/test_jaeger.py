@@ -40,10 +40,25 @@ def test_jaeger_ui_and_otlp(docker, ci_env) -> None:
         auth_env = {
             "JAEGER_UI_USER": ci_env["JAEGER_UI_USER"],
             "JAEGER_UI_PASSWORD_HASH": password_hash,
+            "JAEGER_UI_PORT": ci_env["JAEGER_UI_PORT"],
+            "JAEGER_OTLP_GRPC_PORT": ci_env["JAEGER_OTLP_GRPC_PORT"],
+            "JAEGER_OTLP_HTTP_PORT": ci_env["JAEGER_OTLP_HTTP_PORT"],
+            "JAEGER_UPSTREAM": "jaeger-test",
+            "JAEGER_NETWORK_ALIAS": "jaeger-test",
         }
-        docker_compose("up", "-d", cwd=jaeger_dir, env=auth_env)
+        docker_compose("-p", "infra-test-jaeger", "up", "-d", cwd=jaeger_dir, env=auth_env)
 
-        unauthorized = requests.get(f"{base_url}/", timeout=3)
+        # A previous Compose stack may share the infra network; target this
+        # test's Jaeger directly through its isolated host port.
+        deadline = time.monotonic() + 120
+        while True:
+            try:
+                unauthorized = requests.get(f"{base_url}/", timeout=3)
+                break
+            except requests.RequestException:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(1)
         assert unauthorized.status_code == 401
 
         deadline = time.monotonic() + 120
@@ -67,21 +82,13 @@ def test_jaeger_ui_and_otlp(docker, ci_env) -> None:
             '"kind":1,"startTimeUnixNano":"1700000000000000000",'
             '"endTimeUnixNano":"1700000001000000000"}]}]}]}'
         )
-        exporter = run(
-            "docker",
-            "run",
-            "--rm",
-            "--network",
-            "infra",
-            "curlimages/curl:8.12.1",
-            "-fsS",
-            "-H",
-            "Content-Type: application/json",
-            "-d",
-            payload,
-            "http://jaeger:4318/v1/traces",
+        exporter = requests.post(
+            f"http://127.0.0.1:{ci_env['JAEGER_OTLP_HTTP_PORT']}/v1/traces",
+            headers={"Content-Type": "application/json"},
+            data=payload,
+            timeout=10,
         )
-        assert exporter.returncode == 0
+        exporter.raise_for_status()
 
         deadline = time.monotonic() + 30
         while True:
@@ -93,4 +100,11 @@ def test_jaeger_ui_and_otlp(docker, ci_env) -> None:
                 pytest.fail("Jaeger did not index the OTLP test span")
             time.sleep(1)
     finally:
-        docker_compose("down", cwd=jaeger_dir, check=False)
+        docker_compose(
+            "-p",
+            "infra-test-jaeger",
+            "down",
+            cwd=jaeger_dir,
+            env=auth_env if "auth_env" in locals() else None,
+            check=False,
+        )

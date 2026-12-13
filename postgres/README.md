@@ -8,7 +8,7 @@ Shared PostgreSQL 16 for a production VPS. A single instance serves multiple pro
 docker network create infra 2>/dev/null || true
 cd postgres
 cp .env.example .env
-# set a strong POSTGRES_PASSWORD
+# Set unique strong POSTGRES_PASSWORD and POSTGRES_EXPORTER_PASSWORD values.
 docker compose up -d
 ```
 
@@ -69,7 +69,12 @@ Set `DATABASE_URL` in the project's `.env` file.
 |----------|---------|-------------|
 | `POSTGRES_USER` | `postgres` | PostgreSQL user |
 | `POSTGRES_PASSWORD` | — | Password (required) |
+| `POSTGRES_EXPORTER_PASSWORD` | — | Separate password for the least-privilege monitoring role (required) |
 | `POSTGRES_PORT` | `5432` | Host port |
+
+Compose creates or updates the `postgres_exporter` role and grants it the
+PostgreSQL `pg_monitor` role. The exporter is only reachable on Docker network
+`infra`; its metrics endpoint is not published on a host port.
 
 The port is bound to `127.0.0.1` — PostgreSQL is not exposed to the public internet.
 

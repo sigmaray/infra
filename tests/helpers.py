@@ -13,6 +13,7 @@ CI_ENV: dict[str, str] = {
     "PROXY_PASSWORD": "ci-test-password",
     "POSTGRES_USER": "postgres",
     "POSTGRES_PASSWORD": "ci-test-password",
+    "POSTGRES_EXPORTER_PASSWORD": "ci-test-postgres-exporter-password",
     "POSTGRES_PORT": "15432",
     "INIT_HOST": "127.0.0.1",
     "INIT_USERNAME": "admin",

@@ -39,3 +39,17 @@ Configure the OTLP HTTP/protobuf protocol in each application. The Prometheus
 receiver is intentionally available only to containers on the `infra` network;
 it does not authenticate writes. To access the web interfaces remotely, use an
 SSH tunnel or an authenticated reverse proxy.
+
+PostgreSQL and Redis exporters start with their respective database stacks. The
+Prometheus scrape jobs use `postgres-exporter:9187` and `redis-exporter:9121` on
+the private `infra` network. To view them in Grafana Explore, query
+`{job="postgres"}` or `{job="redis"}`.
+
+## Node exporter (Linux host)
+
+Node exporter is included in this Compose stack and Prometheus scrapes it
+automatically. It reads host `/proc`, `/sys`, and root filesystem through
+read-only mounts. Its HTTP port is not published on the host; it is reachable
+from containers on `infra` only. In Grafana Explore, select Prometheus and query
+`{job="node"}`. This setup targets a Linux Docker host; for Docker Desktop, use
+a host-installed exporter or a VM-specific setup.

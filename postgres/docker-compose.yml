@@ -37,6 +37,47 @@ services:
     networks:
       - infra
 
+  postgres-exporter-role:
+    image: postgres:16.14-alpine
+    restart: "no"
+    environment:
+      PGHOST: postgresql
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_EXPORTER_PASSWORD: ${POSTGRES_EXPORTER_PASSWORD:?Set POSTGRES_EXPORTER_PASSWORD in .env}
+    command:
+      - sh
+      - -ec
+      - |
+        psql -d postgres -v ON_ERROR_STOP=1 \
+          -v exporter_password="$$POSTGRES_EXPORTER_PASSWORD" <<'SQL'
+        SELECT 'CREATE ROLE postgres_exporter LOGIN'
+        WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'postgres_exporter')
+        \gexec
+        ALTER ROLE postgres_exporter LOGIN PASSWORD :'exporter_password';
+        GRANT pg_monitor TO postgres_exporter;
+        SQL
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - infra
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    container_name: postgres-exporter
+    restart: unless-stopped
+    command:
+      - --datasource.uri=postgresql:5432/postgres?sslmode=disable
+    environment:
+      DATA_SOURCE_USER: postgres_exporter
+      DATA_SOURCE_PASS: ${POSTGRES_EXPORTER_PASSWORD:?Set POSTGRES_EXPORTER_PASSWORD in .env}
+    depends_on:
+      postgres-exporter-role:
+        condition: service_completed_successfully
+    networks:
+      - infra
+
 networks:
   infra:
     external: true
