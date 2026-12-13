@@ -24,6 +24,7 @@ jobs:
           - beszel
           - portainer
           - bugsink
+          - glitchtip
           - jaeger
           - prometheus
           - ipsec_vpn

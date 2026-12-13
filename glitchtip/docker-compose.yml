@@ -1,0 +1,56 @@
+# GlitchTip — Sentry-compatible error tracking.
+# Caddy and Docker apps reach it at glitchtip:8000 on the infra network.
+# Host-native access: http://127.0.0.1:${GLITCHTIP_PORT:-8001} (see README).
+# Keep the host port on loopback; use Caddy and HTTPS in production.
+#
+# Prerequisites: shared PostgreSQL and Redis on the infra network (../postgres/, ../redis/).
+# Create a dedicated PostgreSQL role and database as described in README.md.
+
+services:
+  glitchtip:
+    image: glitchtip/glitchtip:7.0.1
+    hostname: glitchtip
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: 10m
+    ports:
+      - "127.0.0.1:${GLITCHTIP_PORT:-8001}:8000"
+    environment:
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:?Set GLITCHTIP_SECRET_KEY in .env}
+      DATABASE_URL: ${GLITCHTIP_DATABASE_URL:?Set GLITCHTIP_DATABASE_URL in .env}
+      GLITCHTIP_DOMAIN: ${GLITCHTIP_DOMAIN:?Set GLITCHTIP_DOMAIN in .env}
+      # Include loopback hostnames used by the in-container HTTP healthcheck.
+      ALLOWED_HOSTS: ${GLITCHTIP_ALLOWED_HOSTS:?Set GLITCHTIP_ALLOWED_HOSTS in .env},localhost,127.0.0.1
+      CSRF_TRUSTED_ORIGINS: ${GLITCHTIP_CSRF_TRUSTED_ORIGINS:?Set GLITCHTIP_CSRF_TRUSTED_ORIGINS in .env}
+      VALKEY_HOST: redis
+      VALKEY_PORT: 6379
+      VALKEY_DATABASE: 3
+      VALKEY_PASSWORD: ${GLITCHTIP_REDIS_PASSWORD:?Set GLITCHTIP_REDIS_PASSWORD in .env}
+      EMAIL_URL: ${GLITCHTIP_EMAIL_URL:?Set GLITCHTIP_EMAIL_URL in .env}
+      DEFAULT_FROM_EMAIL: ${GLITCHTIP_DEFAULT_FROM_EMAIL:?Set GLITCHTIP_DEFAULT_FROM_EMAIL in .env}
+      ENABLE_USER_REGISTRATION: "False"
+      ENABLE_ORGANIZATION_CREATION: "False"
+      GLITCHTIP_UPTIME_ALLOW_PRIVATE_IPS: "False"
+    volumes:
+      - uploads:/code/uploads
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'python -c ''import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/", timeout=5)''',
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    networks:
+      - infra
+
+volumes:
+  uploads:
+
+networks:
+  infra:
+    external: true
+    name: infra

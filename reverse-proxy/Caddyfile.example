@@ -91,6 +91,18 @@ http://{$BUGSINK_ALT_HOST:bugsink.infra.local} {
 	import bugsink
 }
 
+(glitchtip) {
+	reverse_proxy glitchtip:8000
+}
+
+{$GLITCHTIP_HOST:glitchtip.localhost} {
+	import glitchtip
+}
+
+http://{$GLITCHTIP_ALT_HOST:glitchtip.infra.local} {
+	import glitchtip
+}
+
 (jaeger) {
 	reverse_proxy jaeger-ui-auth:80
 }

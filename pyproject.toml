@@ -31,6 +31,7 @@ markers = [
     "beszel: Beszel stack tests",
     "portainer: Portainer stack tests",
     "bugsink: Bugsink stack tests",
+    "glitchtip: GlitchTip stack tests",
     "jaeger: Jaeger stack tests",
     "prometheus: Prometheus and Grafana stack tests",
     "ipsec_vpn: IPsec VPN stack tests",

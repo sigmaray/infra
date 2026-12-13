@@ -72,6 +72,7 @@ Redis provides 16 logical databases (`0`–`15`) on a single instance. Assign ea
 | `myapp`   | `0`      | `/0`       |
 | `worker`  | `1`      | `/1`       |
 | `cache`   | `2`      | `/2`       |
+| `glitchtip` | `3`    | `/3`       |
 
 Alternatively, use a key prefix inside one database (e.g. `myapp:session:abc`). Database numbers are simpler when each project owns a whole DB.
 

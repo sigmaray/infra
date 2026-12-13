@@ -4,7 +4,7 @@
 
 | Component | Container | Host ports | Backend |
 |-----------|-----------|------------|---------|
-| Caddy (HTTP + HTTPS) | `reverse-proxy` | `80`, `443` | `wg-easy:51821`, `static-web:80`, `freshrss:80`, `uptime-kuma:3001`, `beszel:8090`, `portainer:9000`, `bugsink:8000`, `jaeger-ui-auth:80` by hostname |
+| Caddy (HTTP + HTTPS) | `reverse-proxy` | `80`, `443` | `wg-easy:51821`, `static-web:80`, `freshrss:80`, `uptime-kuma:3001`, `beszel:8090`, `portainer:9000`, `bugsink:8000`, `glitchtip:8000`, `jaeger-ui-auth:80` by hostname |
 
 **Not proxied** (by design):
 
@@ -55,6 +55,7 @@ curl -fsSk https://status.localhost/
 curl -fsSk https://beszel.localhost/
 curl -fsSk https://portainer.localhost/api/status
 curl -fsSk https://bugsink.localhost/health/ready
+curl -fsSk https://glitchtip.localhost/
 ```
 
 ## Environment variables
@@ -76,6 +77,8 @@ curl -fsSk https://bugsink.localhost/health/ready
 | `PORTAINER_ALT_HOST` | `portainer.infra.local` | Alternate hostname for Portainer |
 | `BUGSINK_HOST` | `bugsink.localhost` | Primary hostname for Bugsink |
 | `BUGSINK_ALT_HOST` | `bugsink.infra.local` | Alternate hostname for Bugsink |
+| `GLITCHTIP_HOST` | `glitchtip.localhost` | Primary hostname for GlitchTip |
+| `GLITCHTIP_ALT_HOST` | `glitchtip.infra.local` | Alternate hostname for GlitchTip |
 | `JAEGER_HOST` | `jaeger.localhost` | HTTPS hostname for the authenticated Jaeger UI |
 | `CADDY_HTTP_PORT` | `80` | Host port for Caddy HTTP |
 | `CADDY_HTTPS_PORT` | `443` | Host port for Caddy HTTPS |
@@ -138,6 +141,12 @@ reverse-proxy/
 
 1. **Via Caddy (recommended):** set `BUGSINK_HOST=bugsink.example.com`, point DNS to the server. Keep `BUGSINK_BIND_ADDRESS=127.0.0.1` in bugsink and set the public URL in the Bugsink web UI.
 2. **Direct:** set `BUGSINK_BIND_ADDRESS=0.0.0.0` and open TCP `8000` in the firewall.
+
+### glitchtip
+
+1. **Via Caddy (recommended):** set `GLITCHTIP_HOST=glitchtip.example.com`, point DNS to the server, and keep GlitchTip's host port on `127.0.0.1`.
+2. **Direct:** GlitchTip's default Compose configuration intentionally has no public bind option. Use an SSH tunnel to `127.0.0.1:8001` for temporary host access.
+3. Configure `GLITCHTIP_DOMAIN`, allowed hosts, and CSRF trusted origins in [`../glitchtip/.env.example`](../glitchtip/.env.example) to match the public HTTPS hostname.
 
 ### 3proxy (HTTP + SOCKS5)
 
